@@ -6,7 +6,7 @@ import Makie
 import Meshing
 using GeometryBasics: GeometryBasics, Mesh, Point3f
 using CoordinateTransformations: IdentityTransformation, LinearMap, Transformation, Translation
-using Rotations: RotZX
+using Rotations: RotMatrix3, RotXY, RotZX
 using ColorTypes: RGBA
 
 @system Rendering
@@ -56,8 +56,12 @@ end
     w: width => 10.5u"inch" ~ preserve(u"cm", parameter)
     h: height => 42u"inch" ~ preserve(u"cm", parameter)
 
-    dist(nounit(l), nounit(w), nounit(h); p::Point3f): distance => begin
-        x, y, z = p
+    θx: tilt_x => 0 ~ preserve(u"°", parameter)
+    θy: tilt_y => 0 ~ preserve(u"°", parameter)
+    R(θx, θy): rotation => RotXY(θx, θy) ~ preserve::RotMatrix3{Float64}
+
+    dist(nounit(l), nounit(w), nounit(h), R; p::Point3f): distance => begin
+        x, y, z = inv(R) * p
         if z < -h # below
             -z - h
         elseif 0 < z # above
@@ -74,7 +78,7 @@ mesh(s::Rhizobox) = begin
     w = Cropbox.deunitfy(s.w', u"cm")
     h = Cropbox.deunitfy(s.h', u"cm")
     g = GeometryBasics.Rect3(Point3f(-l/2, -w/2, 0), Point3f(l, w, -h))
-    GeometryBasics.mesh(g)
+    GeometryBasics.map_coordinates!(p -> s.R' * p, GeometryBasics.mesh(g))
 end
 
 @system SoilCore(Container) <: Container begin

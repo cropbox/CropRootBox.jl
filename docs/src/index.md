@@ -101,3 +101,19 @@ GLMakie.save("root_maize.png", scn; size = (1600, 3200))
 ![](root_maize.png)
 
 For more information about using the framework such as `instance()` and `simulate()` functions, please refer to the [Cropbox documentation](http://cropbox.github.io/Cropbox.jl/stable/).
+
+## Tilting a rhizobox
+
+A rhizobox is upright by default. Set `tilt_x` or `tilt_y` to rotate it about the
+center of its top face. Positive angles follow the right-hand rule; when both
+are set, the box rotates about the y axis first, then the x axis. This tilts
+the wall that the growing roots encounter, not gravity or the view.
+
+```julia
+B = CropRootBox.Rhizobox
+b = instance(B; config = B => (; l = 8, w = 4, h = 18, tilt_y = 25u"°"))
+s = instance(CropRootBox.RootArchitecture; config, options = (; box = b), seed = 0)
+simulate!(s; stop = 7u"d")
+```
+
+![Side view of roots grown in the same upright and tilted rhizobox](assets/rhizobox-tilt.png)
