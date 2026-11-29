@@ -349,7 +349,14 @@ end
     box(context) ~ <:Container(override)
     minB: minimum_number_of_basal_roots => 1 ~ preserve(parameter)
     maxB: number_of_basal_roots => 1 ~ preserve(parameter, min=minB)
-    RT0: initial_transformation => IdentityTransformation() ~ track::Transformation
+
+    x0: x_origin => 0 ~ preserve(u"cm", parameter)
+    y0: y_origin => 0 ~ preserve(u"cm", parameter)
+    z0: z_origin => 0 ~ preserve(u"cm", parameter)
+    RT0(nounit(x0), nounit(y0), nounit(z0)): initial_transformation => begin
+        all(iszero, (x0, y0, z0)) ? IdentityTransformation() : Translation(x0, y0, z0)
+    end ~ track::Transformation
+
     roots(roots, box, maxB, wrap(RT0)) => begin
         [produce(PrimaryRoot; box, RT0) for i in (length(roots)+1):maxB]
     end ~ produce::PrimaryRoot[]

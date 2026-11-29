@@ -100,4 +100,20 @@ GLMakie.save("root_maize.png", scn; size = (1600, 3200))
 
 ![](root_maize.png)
 
+## Choosing the root starting position
+
+All primary roots start at `(0, 0, 0)` by default. Set `x0`, `y0`, or `z0` on
+`RootArchitecture` to move their common starting point without moving the
+container. These are world coordinates in centimeters; negative z is down.
+Choose a point inside the container.
+
+```julia
+S = CropRootBox.RootArchitecture
+c = (config, S => (; x0 = 4u"cm", z0 = -2u"cm"))
+s = instance(S; config = c, options = (; box = b), seed = 0)
+simulate!(s; stop = 7u"d")
+```
+
+![Side view of roots grown from the default and offset starting points](assets/root-starting-position.png)
+
 For more information about using the framework such as `instance()` and `simulate()` functions, please refer to the [Cropbox documentation](http://cropbox.github.io/Cropbox.jl/stable/).
