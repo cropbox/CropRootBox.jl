@@ -3,6 +3,12 @@ using CropRootBox
 import CairoMakie
 using Test
 
+@system CustomRoot <: CropRootBox.PrimaryRoot begin
+    id => true ~ flag
+    S ~ produce
+    B ~ produce
+end
+
 root_maize = @config(
     :RootArchitecture => :maxB => 5,
     :BaseRoot => :T => [
@@ -64,8 +70,23 @@ root_maize = @config(
     end
 
     s = instance(CropRootBox.RootArchitecture; config = root_maize, options = (; box = b), seed = 0)
-    r = simulate!(s, stop = 100u"d")
+    simulate!(s; stop = 10u"d")
+    root = first(s.roots')
+    @test root.id' && !root.subtree_done
+    n = length(gather!(s, CropRootBox.BaseRoot; callback = CropRootBox.gatherbaseroot!))
+    r = simulate!(s; stop = 90u"d")
     @test r.time[end] == 100u"d"
+    @test all(r -> r.subtree_done, s.roots')
+    @test length(gather!(s, CropRootBox.BaseRoot; callback = CropRootBox.gatherbaseroot!)) > n
+
+    custom = CustomRoot(; context = s.context)
+    Cropbox.update!(custom, Cropbox.PostStage())
+    clock = instance(Controller).context.clock
+    Cropbox.produce!(custom.S, clock)
+    for _ in 1:2
+        Cropbox.update!(custom, Cropbox.MainStage())
+    end
+    @test clock.time' > 0u"hr"
     # using GLMakie
     # scn = CropRootBox.render(s)
     # GLMakie.save("root_maize.png", scn)
@@ -73,7 +94,6 @@ root_maize = @config(
     # CropRootBox.writepvd(tempname(), CropRootBox.RootArchitecture, config = root_maize, stop = 50)
     CropRootBox.writestl(tempname(), s)
 
-    root = first(s.roots')
     m = CropRootBox.mesh(root)
     @test m.color == fill(root.color', length(geometry.coordinates(m)))
 
