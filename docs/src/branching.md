@@ -8,6 +8,10 @@ import CropRootBox as CRB
 import CairoMakie
 ```
 
+```@setup maize
+include(joinpath(pkgdir(CRB), "docs", "src", "assets", "rootfigures.jl"))
+```
+
 ## Which roots can branch?
 
 `BaseRoot` supplies parameters shared by the three orders. For the transition matrix `T`, read **across the row for the parent**. Both rows and columns are ordered as primary, first-order lateral, second-order lateral. When a branch forms, row 1 selects a first-order lateral; row 2 selects a second-order lateral. The zero last row makes no further branches. `T` does not set the number of primary roots; `maxB` does.
@@ -52,10 +56,27 @@ config = @config(
 ; # hide
 ```
 
+## Follow the same plant over time
+
+Record centerlines at three ages during **one** simulation. `snap` chooses when to record; it does not change the growth time step. The [structure guide](structure.md) explains why `gathergeom!` returns one line per root axis.
+
 ```@example maize
 pot = instance(CRB.Pot)
 s = instance(CRB.RootArchitecture; config, options = (; box = pot), seed = 0)
-simulate!(s; stop = 100u"d")
+days = (3, 10, 100) .* u"d"
+frames = []
+simulate!(s; stop = last(days), snap = p -> p.context.clock.time' in days) do _, p
+    push!(frames, gather!(p, CRB.BaseRoot; callback = CRB.gathergeom!))
+end
+CairoMakie.save("maize-growth.png", growthfigure(days, frames, pot)) # hide
+; # hide
+```
+
+![Centerlines of the same maize plant at days 3, 10 and 100 in identical 3D coordinates](maize-growth.png)
+
+All panels use the same pot, camera and scale. A fixed line width keeps young axes visible; it does **not** represent root thickness. To see the modeled surfaces colored by root order, render the final state instead:
+
+```@example maize
 fig = CRB.render(s; size = (480, 480))
 CairoMakie.save("maize.png", fig) # hide
 ; # hide

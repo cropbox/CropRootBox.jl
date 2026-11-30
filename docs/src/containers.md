@@ -46,4 +46,13 @@ layermesh = CRB.mesh(s; container = layer)
 (core_has_segments = !isnothing(coremesh), layer_has_segments = !isnothing(layermesh))
 ```
 
+```@setup sample
+include(joinpath(pkgdir(CRB), "docs", "src", "assets", "rootfigures.jl"))
+CairoMakie.save("sampled-roots.png", samplefigure(s, coremesh, layermesh))
+```
+
+![The selected segment surfaces for the off-center core and the 1–3 cm layer, shown over faint centerlines of the same plant](sampled-roots.png)
+
+Orange shows the selected segment surfaces; gray centerlines show the rest of the plant for orientation. Both panels use the same snapshot and coordinates.
+
 The filter includes a **whole segment if its tip is in the region** (boundary included); it does not cut a segment at the boundary. No selected geometry yields `nothing`. To save a nonempty sample as a surface, use `CRB.writestl("core.stl", coremesh)`.
