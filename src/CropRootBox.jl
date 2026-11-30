@@ -291,20 +291,13 @@ mesh(s::RootSegment) = begin
     (iszero(l) || iszero(a)) && return nothing
     r = a/2
     g = GeometryBasics.Rect3(Point3f(-r, -r, 0), Point3f(a, a, l))
-    m = GeometryBasics.mesh(g)
-
-    #HACK: reconstruct a mesh with transformation applied
-    mv = GeometryBasics.decompose(GeometryBasics.Point, m)
-    mf = GeometryBasics.decompose(GeometryBasics.TriangleFace{Int}, m)
     M = s.RT1'
-    m = GeometryBasics.normal_mesh(M.(mv), mf)
-
-    c = RGBA{Float32}(s.color')
-    n = length(GeometryBasics.coordinates(m))
-    GeometryBasics.Mesh(
-        GeometryBasics.faces(m);
-        GeometryBasics.vertex_attributes(m)...,
-        color=fill(c, n),
+    P = Point3f[M(v) for v in GeometryBasics.coordinates(g)]
+    # triangulate the six prism faces without building an intermediate mesh
+    F = GeometryBasics.decompose(GeometryBasics.GLTriangleFace, g)
+    GeometryBasics.Mesh(P, F;
+        normal = GeometryBasics.normals(P, F, GeometryBasics.Vec3f),
+        color = fill(RGBA{Float32}(s.color'), length(P)),
     )
 end
 
@@ -370,7 +363,10 @@ end
 mesh(s::RootArchitecture; container=nothing) = begin
     meshes = GeometryBasics.Mesh[]
     gather!(s, Rendering; store=meshes, callback=render!, kwargs=(; container))
-    isempty(meshes) ? nothing : merge(meshes)
+    isempty(meshes) && return nothing
+    # merge like segments with concrete vertex attributes, leaving mixed meshes to GeometryBasics
+    T = typeof(first(meshes))
+    merge(all(m -> m isa T, meshes) ? Vector{T}(meshes) : meshes)
 end
 render!(g::Gather, r::RootSegment, ::Val{:Rendering}; container=nothing) = begin
     m = isnothing(container) || r.ii'(container) ? mesh(r) : nothing

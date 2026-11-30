@@ -76,6 +76,9 @@ root_maize = @config(
     root = first(s.roots')
     m = CropRootBox.mesh(root)
     @test m.color == fill(root.color', length(geometry.coordinates(m)))
+    parts = gather!(s, CropRootBox.Rendering; store = geometry.Mesh[], callback = CropRootBox.render!)
+    @test CropRootBox.mesh(s) == merge(parts)
+    @test geometry.faces(m) !== geometry.faces(first(parts))
 
     mktempdir() do dir
         for (name, soilcore) in (("root", nothing), ("soilcore", instance(CropRootBox.SoilCore)))
