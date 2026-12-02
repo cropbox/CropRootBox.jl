@@ -22,4 +22,4 @@ CairoMakie is for displaying and saving figures. You do not need to select a gra
 1. [Grow and save your first root system](basics.md): run a seven-day simulation, inspect the roots and choose between a figure, a surface and a time series.
 2. [Configure maize branching](branching.md): see how the transition matrix, growth rates and spacing produce three root orders in a 100-day example.
 3. [Choose a container or take a sample](containers.md): distinguish the boundary used during growth from a core or layer selected after growth.
-4. [Read the root structure and collect measurements](structure.md): follow a real plant from its 3D shape to its segment tree, then count roots, measure length or collect centerlines with `gather!`.
+4. [Read the root structure and collect measurements](structure.md): compare the type hierarchy with a real segment tree, trace the inputs and update stages for branching, and see the different geometries returned by three collectors.

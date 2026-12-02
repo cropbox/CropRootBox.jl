@@ -1,6 +1,6 @@
 # From a root system to a measurement
 
-There are two different trees to read. The **type diagram** says which rules a model can use. The **living plant** has one node for every segment it has actually grown. Use the first to find the code for a trait and the second to measure an individual plant.
+The diagrams answer different questions. The **type diagram** shows which rules a model can use; the **segment tree** shows what one plant actually grew. The **dependency and update diagrams** explain why a new segment appears. Finally, a collector can read that same tree as individual segments, a single root order or complete axes.
 
 ## What each model contributes
 
@@ -40,18 +40,45 @@ segments = gather!(s, CRB.BaseRoot; callback = CRB.gatherbaseroot!)
 
 ```@setup structure
 include(joinpath(pkgdir(CRB), "docs", "src", "assets", "rootfigures.jl"))
-CairoMakie.save("live-tree.png", treefigure(s, segments))
+CairoMakie.save(joinpath("assets", "live-tree.png"), treefigure(s, segments))
 ```
 
-![The same three-day plant as a 3D surface with segment tips and as its actual tree of continuations and laterals](live-tree.png)
+![The same three-day plant as a 3D surface with segment tips and as its actual tree of continuations and laterals](assets/live-tree.png)
 
 Each dot on the left is a segment tip. Each node on the right is one of the same segments, colored by root order. A **solid** link (`S`) continues the same axis; a **dashed** link (`B`) starts a lateral. Vertical spacing in the tree is for readability, not depth.
 
 The number in a node is `zi`, its index **within that axis**. Following `S` increments `zi` without changing root order (`ro`). Following `B` increases `ro` and resets `zi` to zero. A child that has not formed is `nothing`. Thus the four zeros in this example mean four axes—not four primary roots. The [figure code](assets/rootfigures.jl) follows the actual `S` and `B` children; it does not infer connections from positions.
 
-Extension and branching are separate decisions. A segment produces `S` when it reaches its target length and there is room left along the axis. It can produce `B` in the lateral zone once the spacing threshold is met; `T` selects the branch type. Both children are created by Cropbox's `produce` behavior.
-
 For a segment `r`, `RT0` is the parent frame and `RT1` adds the segment's rotation and elongation. `r.pp'` is the starting position stored at creation and `r.cp'` is its current tip in world coordinates (cm). To measure the plant's total root length, sum **segment lengths** (`r.l'`); summing `r.lt'` would count the upstream part of each axis repeatedly.
+
+## Why did a segment extend or branch?
+
+Start with the **inputs** to the two decisions. Extension (`ms`) needs a full segment (`l ≥ Δl`) and room left along the axis (`lt < lmax`). Branching (`mb`) needs the lateral zone (`zt`) and enough distance from the last branch (`li ≥ ln`). Changing lateral spacing therefore affects branching, not the test for extending the same axis.
+
+```@example structure
+g = visualize(CRB.PrimaryRoot, [:ms, :mb]; direction = :up)
+Cropbox.writeimage("segment-inputs.svg", g) # hide
+; # hide
+```
+
+![Direct inputs to the may-segment and may-branch flags of a primary root](segment-inputs.svg)
+
+Then switch from **what depends on what** to **what runs in one update**. Follow just the lateral: `mb` gates the `produce` variable `B`, which calls `nb()` to select a lateral type from `T`. A true flag permits production; it is not itself a child. The rows below come from the model's generated update, not from an observed timeline of the plant.
+
+```@example structure
+g = visualize(CRB.PrimaryRoot, [:mb, :B]; kind = :flow, depth = 0)
+Cropbox.writeimage("segment-update.svg", g) # hide
+; # hide
+```
+
+![Update stages for the branch flag and the lateral producer it gates](segment-update.svg)
+
+```@setup structure
+Cropbox.writeimage("primary-dependency.svg", visualize(CRB.PrimaryRoot))
+Cropbox.writeimage("primary-flow.svg", visualize(CRB.PrimaryRoot; kind = :flow))
+```
+
+To follow a different trait, change the selector: `visualize(CRB.PrimaryRoot, :ln => :B)` shows the paths from lateral spacing to branch production. Omit the selector for the whole primary-root model: [open the full dependency graph](primary-dependency.svg) or [open the full update flow](primary-flow.svg). The full-size SVGs can be zoomed without losing the labels.
 
 ## What `gather!` collects
 
@@ -66,10 +93,19 @@ For a segment `r`, `RT0` is the parent frame and `RT1` adds the segment's rotati
 Keep `CRB.BaseRoot` as the traversal target with these callbacks, even when collecting only one root type: their matching methods expect the `Val{:BaseRoot}` tag.
 
 ```@example structure
+laterals = gather!(s, CRB.BaseRoot; callback = CRB.make_gather_root(CRB.FirstOrderLateralRoot))
 curves = gather!(s, CRB.BaseRoot; callback = CRB.gathergeom!)
 @assert length(curves) == count(r -> r.zi' == 0, segments) # hide
-(axes = length(curves), points_on_first_axis = length(first(curves).point), total_length = sum(r.l' for r in segments))
+(segments = length(segments), first_order_segments = length(laterals), axes = length(curves))
 ```
+
+```@setup structure
+CairoMakie.save("gather-outputs.png", gatherfigure(s, segments, laterals, curves))
+```
+
+![Three collectors applied to the same plant: all segment tips, first-order lateral tips only, and one centerline per axis](gather-outputs.png)
+
+Each dot represents **one stored segment**, even when two tips coincide. The middle collector still passes through the primary root to reach its laterals. On the right, one stored record is an **entire axis**, not a dot: `first(curves).point` holds its ordered 3D vertices, and `radius` and `timestamp` have one value per vertex. For total length, use `sum(r.l' for r in segments)` instead.
 
 `mesh(s)` uses a different traversal target (`Rendering`) to merge segment **surfaces** for drawing or STL. `writevtk` uses the centerlines instead. A gathered segment is a live model object; for a record that must survive later updates, store its measured value or its geometry at the snapshot.
 

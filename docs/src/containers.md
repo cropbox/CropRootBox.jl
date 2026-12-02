@@ -56,3 +56,15 @@ CairoMakie.save("sampled-roots.png", samplefigure(s, coremesh, layermesh))
 Orange shows the selected segment surfaces; gray centerlines show the rest of the plant for orientation. Both panels use the same snapshot and coordinates.
 
 The filter includes a **whole segment if its tip is in the region** (boundary included); it does not cut a segment at the boundary. No selected geometry yields `nothing`. To save a nonempty sample as a surface, use `CRB.writestl("core.stl", coremesh)`.
+
+## What a container or tropism supplies
+
+A container answers a point query: a point is accepted when `dist'(p) ≤ 0`. Geometry coordinates are in cm; do not interpret the result as the shortest distance to a wall. A segment's `ii'` applies that test to its **current tip**. You can query either the growth box or a sampling region:
+
+```@example sample
+r = first(s.roots')
+@assert r.ii'(core) == (core.dist'(r.cp') <= 0) # hide
+(in_box = r.ii'(box), in_core = r.ii'(core), in_layer = r.ii'(layer))
+```
+
+Growth uses that interface differently from sampling. The **tropism** scores trial directions with `to'(α, β)`: a lower score is preferred. The built-in maize roots use gravitropism, which favors a lower tip. The **growth container** checks the proposed tip with `dist'`; a nonnegative result makes the segment try alternative angles. A **sampling region** only tests the finished tip and never steers it. See [how the segment decides whether to extend or branch](structure.md).

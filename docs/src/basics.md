@@ -41,6 +41,8 @@ In a notebook, finish the cell with `fig` to display it. You only need `save` if
 
 Use STL for a triangle surface, or VTK if you need the root centerlines and their per-point `radius` and `timestamp` fields. Both commands below export the **existing** state; neither grows the roots again.
 
+The two geometries are not interchangeable: VTK writes the segment parameter `a` as `radius` in cm, while the surface used by `render` and STL has a square cross-section of **width** `a`. A tube drawn around the VTK line with radius `a` will therefore look thicker than the modeled surface.
+
 ```@example seedling
 CRB.writestl("seedling.stl", s)
 CRB.writevtk("seedling", s)

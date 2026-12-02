@@ -90,3 +90,18 @@ function treefigure(s, segments)
         ["Primary", "First-order lateral", "Second-order lateral"]; orientation = :horizontal, framevisible = false)
     fig
 end
+
+function gatherfigure(s, segments, laterals, curves)
+    fig = Figure(size = (780, 280), fontsize = 12)
+    bounds = rootbounds(CRB.mesh(s))
+    for (i, (label, roots)) in enumerate((("All segments", segments), ("First-order laterals", laterals)))
+        ax = rootview(fig[1, i], "$label ($(length(roots)))", bounds)
+        centerlines!(ax, curves; color = :gray75)
+        scatter!(ax, Point3f[r.cp' for r in roots]; color = "#ad5129", markersize = 8)
+    end
+    ax = rootview(fig[1, 3], "Whole axes ($(length(curves)))", bounds)
+    for c in curves
+        lines!(ax, c.point; linewidth = 3)
+    end
+    fig
+end
