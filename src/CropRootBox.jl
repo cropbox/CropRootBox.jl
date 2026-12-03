@@ -311,6 +311,7 @@ end
 #TODO: provide @macro / function to automatically build a series of related Systems
 @system BaseRoot(RootSegment) <: RootSegment begin
     T: transition ~ tabulate(rows=(:PrimaryRoot, :FirstOrderLateralRoot, :SecondOrderLateralRoot, #= :ThirdOrderLateralRoot =#), parameter)
+    subtree_done => false ~ ::Bool
 end
 @system ThirdOrderLateralRoot{
     Segment => ThirdOrderLateralRoot,
@@ -338,6 +339,13 @@ end
 
 Cropbox.update!(s::BaseRoot, t) = begin
     if s.id'
+        # custom roots may still need updates after growth
+        T = Cropbox.typefor.((PrimaryRoot, FirstOrderLateralRoot, SecondOrderLateralRoot, ThirdOrderLateralRoot))
+        done(r) = isnothing(r) || (typeof(r) in T && r.subtree_done)
+        if typeof(s) in T && (s.subtree_done || (done(s.S') && done(s.B')))
+            s.subtree_done = true
+            return nothing
+        end
         Cropbox.update!(s.S', t)
         Cropbox.update!(s.B', t)
     else
