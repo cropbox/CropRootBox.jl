@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 570 232" role="img" aria-labelledby="title desc">
+  <title id="title">One gather callback at a visited value</title>
+  <desc id="desc">When the BaseRoot tag and the requested order match, push the measurement into the store. Other values add nothing. Both paths call visit! to continue through child systems.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7" fill="#486173"/></marker>
+  </defs>
+  <rect width="570" height="232" rx="8" fill="#f7f9fa"/>
+  <g fill="none" stroke="#486173" stroke-width="1.7" marker-end="url(#arrow)">
+    <path d="M236 49L154 84"/><path d="M334 49L416 84"/>
+    <path d="M154 137L236 169"/><path d="M416 137L334 169"/>
+  </g>
+  <g text-anchor="middle" font-family="sans-serif" fill="#20394a">
+    <rect x="155" y="9" width="260" height="41" rx="7" fill="#e2edf2"/>
+    <text x="285" y="35" font-size="17">callback(g, value, tag)</text>
+    <rect x="18" y="85" width="252" height="52" rx="7" fill="#dcefe7"/>
+    <text x="144" y="105" font-size="14">Matching segment and order</text>
+    <text x="144" y="126" font-size="16" font-weight="bold">push!(g, measurement)</text>
+    <rect x="300" y="85" width="252" height="52" rx="7" fill="#e8ecef"/>
+    <text x="426" y="105" font-size="14">Other value or order</text>
+    <text x="426" y="126" font-size="16">Do not store it</text>
+    <rect x="149" y="169" width="272" height="53" rx="7" fill="#e2edf2"/>
+    <text x="285" y="190" font-size="16" font-weight="bold">visit!(g, value; order)</text>
+    <text x="285" y="211" font-size="14">Continue to children, if any</text>
+  </g>
+</svg>
