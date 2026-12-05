@@ -74,6 +74,7 @@ root_maize = @config(
     CropRootBox.writestl(tempname(), s)
 
     root = first(s.roots')
+    @test root.pp' == CropRootBox.Point3f(0, 0, 0)
     m = CropRootBox.mesh(root)
     @test m.color == fill(root.color', length(geometry.coordinates(m)))
     parts = gather!(s, CropRootBox.Rendering; store = geometry.Mesh[], callback = CropRootBox.render!)
@@ -87,4 +88,12 @@ root_maize = @config(
             @test filesize(path) > 0
         end
     end
+end
+
+@testset "root starting position" begin
+    S = CropRootBox.RootArchitecture
+    config = (root_maize, S => (; x0 = 20u"mm", y0 = -1, z0 = -3))
+    s = instance(S; config, options = (; box = instance(CropRootBox.Pot)), seed = 0)
+    update!(s)
+    @test [r.pp' for r in s.roots'] == fill(CropRootBox.Point3f(2, -1, -3), 5)
 end
