@@ -3,6 +3,17 @@ using CropRootBox
 import CairoMakie
 using Test
 
+@testset "rhizobox tilt" begin
+    B, P = CropRootBox.Rhizobox, CropRootBox.Point3f
+    dims = (; l = 10, w = 4, h = 20)
+    upright = instance(B; config = B => dims)
+    tilted = instance(B; config = B => (; dims..., tilt_x = 90, tilt_y = 90))
+
+    @test upright.dist'(P(0, 0, -16)) < 0 < tilted.dist'(P(0, 0, -16))
+    @test tilted.dist'(P(-16, 0, 0)) < 0 < upright.dist'(P(-16, 0, 0))
+    @test any(p -> p ≈ P(-20, 5, 2), CropRootBox.GeometryBasics.coordinates(CropRootBox.mesh(tilted)))
+end
+
 root_maize = @config(
     :RootArchitecture => :maxB => 5,
     :BaseRoot => :T => [

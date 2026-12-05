@@ -9,9 +9,6 @@ makedocs(
         analytics = "UA-192782823-1",
     ),
     sitename = "CropRootBox.jl",
-    pages = [
-        "Home" => "index.md",
-    ],
 )
 
 deploydocs(
